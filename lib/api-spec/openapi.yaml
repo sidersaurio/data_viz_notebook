@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Metal Yield EDA API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: eda
+    description: EDA - Rendimento Metalico dataset
 paths:
   /healthz:
     get:
@@ -24,6 +26,172 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /eda/records:
+    get:
+      operationId: getEdaRecords
+      tags: [eda]
+      summary: Get all furnace run records
+      description: Returns paginated and filterable furnace run records
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, default: 50 }
+        - name: steelType
+          in: query
+          schema: { type: string }
+        - name: shift
+          in: query
+          schema: { type: string }
+        - name: furnaceState
+          in: query
+          schema: { type: string }
+        - name: minYield
+          in: query
+          schema: { type: number }
+        - name: maxYield
+          in: query
+          schema: { type: number }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordsPage"
+
+  /eda/overview:
+    get:
+      operationId: getEdaOverview
+      tags: [eda]
+      summary: Get dataset overview and summary statistics
+      responses:
+        "200":
+          description: Overview statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DatasetOverview"
+
+  /eda/by-steel-type:
+    get:
+      operationId: getEdaBySteelType
+      tags: [eda]
+      summary: Get yield statistics grouped by steel type
+      responses:
+        "200":
+          description: Yield by steel type
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupStat"
+
+  /eda/by-shift:
+    get:
+      operationId: getEdaByShift
+      tags: [eda]
+      summary: Get yield statistics grouped by shift
+      responses:
+        "200":
+          description: Yield by shift
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupStat"
+
+  /eda/by-furnace-state:
+    get:
+      operationId: getEdaByFurnaceState
+      tags: [eda]
+      summary: Get yield statistics grouped by furnace state
+      responses:
+        "200":
+          description: Yield by furnace state
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GroupStat"
+
+  /eda/correlations:
+    get:
+      operationId: getEdaCorrelations
+      tags: [eda]
+      summary: Get Pearson correlations of numeric variables with metal yield
+      responses:
+        "200":
+          description: Correlation values
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CorrelationEntry"
+
+  /eda/distribution:
+    get:
+      operationId: getEdaDistribution
+      tags: [eda]
+      summary: Get histogram distribution for a numeric column
+      parameters:
+        - name: column
+          in: query
+          required: true
+          schema: { type: string }
+        - name: bins
+          in: query
+          schema: { type: integer, default: 20 }
+      responses:
+        "200":
+          description: Histogram bins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HistogramBin"
+
+  /eda/energy-yield-trend:
+    get:
+      operationId: getEdaEnergyYieldTrend
+      tags: [eda]
+      summary: Get energy consumption vs yield scatter data (sampled)
+      responses:
+        "200":
+          description: Scatter data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScatterPoint"
+
+  /eda/columns:
+    get:
+      operationId: getEdaColumns
+      tags: [eda]
+      summary: Get list of all numeric columns
+      responses:
+        "200":
+          description: Column list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ColumnInfo"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +202,125 @@ components:
       required:
         - status
 
+    FurnaceRun:
+      type: object
+      properties:
+        corrida_id: { type: string }
+        tipo_aco: { type: string }
+        turno: { type: string }
+        estado_forno: { type: string }
+        sucata_sgus_pct: { type: ["number", "null"] }
+        sucata_sshr_pct: { type: ["number", "null"] }
+        sucata_spes_pct: { type: ["number", "null"] }
+        sucata_srec_pct: { type: ["number", "null"] }
+        sucata_stes_pct: { type: ["number", "null"] }
+        sucata_smiu_pct: { type: ["number", "null"] }
+        sucata_smist_pct: { type: ["number", "null"] }
+        feo_escoria_pct: { type: ["number", "null"] }
+        cao_escoria_pct: { type: ["number", "null"] }
+        sio2_escoria_pct: { type: ["number", "null"] }
+        mgo_escoria_pct: { type: ["number", "null"] }
+        mno_escoria_pct: { type: ["number", "null"] }
+        al2o3_escoria_pct: { type: ["number", "null"] }
+        basicidade_b2: { type: ["number", "null"] }
+        energia_kwh_t: { type: ["number", "null"] }
+        o2_especifico_nm3_t: { type: ["number", "null"] }
+        gas_natural_nm3_t: { type: ["number", "null"] }
+        cal_kg_t: { type: ["number", "null"] }
+        dolomita_kg_t: { type: ["number", "null"] }
+        c_injetado_kg_t: { type: ["number", "null"] }
+        power_on_min: { type: ["number", "null"] }
+        power_off_min: { type: ["number", "null"] }
+        tap_to_tap_min: { type: ["number", "null"] }
+        pot_media_mw: { type: ["number", "null"] }
+        temp_vazamento_c: { type: ["number", "null"] }
+        fator_potencia: { type: ["number", "null"] }
+        thd_pct: { type: ["number", "null"] }
+        rendimento_pct: { type: ["number", "null"] }
+      required:
+        - corrida_id
+
+    RecordsPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/FurnaceRun"
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        totalPages: { type: integer }
+      required: [data, total, page, pageSize, totalPages]
+
+    DatasetOverview:
+      type: object
+      properties:
+        totalRecords: { type: integer }
+        avgYield: { type: number }
+        minYield: { type: number }
+        maxYield: { type: number }
+        stdYield: { type: number }
+        steelTypes: { type: array, items: { type: string } }
+        shifts: { type: array, items: { type: string } }
+        furnaceStates: { type: array, items: { type: string } }
+        avgEnergy: { type: number }
+        avgTapToTap: { type: number }
+        avgTemp: { type: number }
+      required:
+        - totalRecords
+        - avgYield
+        - minYield
+        - maxYield
+        - stdYield
+        - steelTypes
+        - shifts
+        - furnaceStates
+        - avgEnergy
+        - avgTapToTap
+        - avgTemp
+
+    GroupStat:
+      type: object
+      properties:
+        group: { type: string }
+        count: { type: integer }
+        avgYield: { type: number }
+        minYield: { type: number }
+        maxYield: { type: number }
+        stdYield: { type: number }
+      required: [group, count, avgYield, minYield, maxYield, stdYield]
+
+    CorrelationEntry:
+      type: object
+      properties:
+        variable: { type: string }
+        label: { type: string }
+        correlation: { type: number }
+      required: [variable, label, correlation]
+
+    HistogramBin:
+      type: object
+      properties:
+        binStart: { type: number }
+        binEnd: { type: number }
+        count: { type: integer }
+        label: { type: string }
+      required: [binStart, binEnd, count, label]
+
+    ScatterPoint:
+      type: object
+      properties:
+        corrida_id: { type: string }
+        x: { type: number }
+        y: { type: number }
+        tipo_aco: { type: string }
+      required: [corrida_id, x, y, tipo_aco]
+
+    ColumnInfo:
+      type: object
+      properties:
+        key: { type: string }
+        label: { type: string }
+        isNumeric: { type: boolean }
+      required: [key, label, isNumeric]
